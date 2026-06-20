@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Financiero Neón</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para los gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Estilos personalizados para inputs tipo rango */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            border-radius: 2px;
+        }
+        .range-cyan::-webkit-slider-runnable-track { background: #06b6d4; }
+        .range-cyan::-webkit-slider-thumb { border: 2px solid #06b6d4; }
+        
+        .range-emerald::-webkit-slider-runnable-track { background: #10b981; }
+        .range-emerald::-webkit-slider-thumb { border: 2px solid #10b981; }
+
+        /* Animaciones */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-[#050507] text-white font-sans selection:bg-gray-800 min-h-screen p-4 md:p-6 lg:p-8">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <!-- HEADER -->
+        <header class="bg-[#0e0e13] rounded-3xl p-6 border border-gray-800/80 flex flex-col md:flex-row justify-between items-center gap-6 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div id="header-icon-container" class="p-4 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-[0_0_20px_rgba(6,182,212,0.4)] text-white transition-all duration-500">
+                    <i data-lucide="calculator" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-extrabold text-white tracking-tight">
+                        Simulador <span id="header-title-neon" class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600">Financiero</span>
+                    </h1>
+                    <p class="text-gray-400 text-sm mt-1">Soporte especial para créditos productivos y metas de ahorro</p>
+                </div>
+            </div>
+            
+            <!-- Mode Toggle -->
+            <div class="flex bg-[#050507] p-1.5 rounded-2xl border border-gray-800 w-full md:w-auto relative">
+                <button onclick="setMode('loan')" id="btn-loan" class="flex-1 flex items-center justify-center gap-2 px-8 py-3 rounded-xl text-sm font-bold transition-all z-10 text-white">
+                    <i data-lucide="landmark" class="w-4 h-4"></i> Préstamos
+                </button>
+                <button onclick="setMode('investment')" id="btn-investment" class="flex-1 flex items-center justify-center gap-2 px-8 py-3 rounded-xl text-sm font-bold transition-all z-10 text-gray-500 hover:text-gray-300">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i> Inversiones
+                </button>
+                <div id="mode-indicator" class="absolute top-1.5 bottom-1.5 w-[calc(50%-6px)] rounded-xl transition-all duration-500 ease-out bg-gradient-to-r left-1.5 from-cyan-500 to-blue-600 shadow-[0_0_15px_rgba(6,182,212,0.4)]"></div>
+            </div>
+        </header>
+
+        <!-- SECTION 1: PRODUCT SELECTION -->
+        <section class="bg-[#0e0e13] p-6 rounded-3xl border border-gray-800/80 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h2 class="text-xl font-bold text-gray-100 flex items-center gap-2">
+                    <i id="sparkles-icon" data-lucide="sparkles" class="w-6 h-6 text-cyan-400"></i>
+                    Elige una Meta Rápida o Personalízala abajo:
+                </h2>
+                <span class="text-xs bg-gray-800 text-gray-400 px-3 py-1 rounded-full border border-gray-700">Modificable en cualquier momento</span>
+            </div>
+
+            <div id="products-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Tarjetas generadas por JS -->
+            </div>
+
+            <!-- DYNAMIC SHOWCASE CARD -->
+            <div id="showcase-card" class="p-6 rounded-2xl border bg-black/60 transition-all duration-500 border-cyan-500/30">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    
+                    <!-- Left Details -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <span class="p-2 rounded-lg bg-gray-800 text-white">
+                                <i id="bag-icon" data-lucide="shopping-bag" class="w-5 h-5 text-cyan-400"></i>
+                            </span>
+                            <div class="w-full">
+                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1" id="custom-name-label">Nombre del bien o Destino:</label>
+                                <input type="text" id="custom-item-name" class="bg-gray-900 border border-gray-800 rounded-lg px-3 py-1.5 w-full font-bold text-sm focus:outline-none focus:border-cyan-500 transition-colors" placeholder="Escribe lo que quieres comprar...">
+                            </div>
+                        </div>
+
+                        <p id="product-why-desc" class="text-sm text-gray-300 leading-relaxed"></p>
+
+                        <!-- Amortization System (Loans Only) -->
+                        <div id="amortization-selector" class="bg-gray-900/40 p-4 rounded-xl border border-gray-800/80 space-y-2">
+                            <label class="text-xs font-bold text-gray-400 uppercase tracking-wider block">Sistema de Amortización:</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="setAmortization('german')" id="btn-german" class="py-2 px-3 rounded-lg text-xs font-bold transition-all bg-cyan-500 text-black shadow-[0_0_10px_rgba(6,182,212,0.3)]">Alemán (Cuotas Decrecientes)</button>
+                                <button onclick="setAmortization('french')" id="btn-french" class="py-2 px-3 rounded-lg text-xs font-bold transition-all bg-gray-800 text-gray-400 hover:text-white">Francés (Cuotas Fijas)</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-900/50 p-4 rounded-xl border border-gray-800 flex gap-3 items-start">
+                            <i data-lucide="lightbulb" class="w-5 h-5 text-yellow-400 shrink-0 mt-0.5"></i>
+                            <div>
+                                <h4 class="text-xs font-bold text-yellow-400 uppercase tracking-wider">¿Sabías qué?</h4>
+                                <p id="did-you-know-text" class="text-xs text-gray-300 mt-1 leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Details: Bank selector -->
+                    <div class="lg:col-span-7 bg-[#121218] p-5 rounded-xl border border-gray-800 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-800">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="landmark" class="w-4 h-4 text-gray-400"></i>
+                                <span class="text-xs font-bold text-gray-300 uppercase">Simular con Entidad Financiera:</span>
+                            </div>
+                            <select id="bank-select" class="bg-[#0e0e13] border border-gray-800 rounded-lg px-3 py-1.5 text-xs text-white font-bold focus:outline-none focus:border-cyan-500 cursor-pointer max-w-[200px]">
+                                <!-- Opciones cargadas por JS -->
+                            </select>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="flex justify-between text-xs text-gray-400">
+                                <span>Monto Inicial: <strong id="showcase-principal">$0.00</strong></span>
+                                <span id="showcase-principal-pct">0%</span>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-400">
+                                <span id="showcase-interest-label">Intereses: <strong id="showcase-interest">$0.00</strong></span>
+                                <span id="showcase-interest-pct">0%</span>
+                            </div>
+
+                            <!-- Progress bar -->
+                            <div class="h-4 w-full bg-gray-800 rounded-full overflow-hidden flex">
+                                <div id="bar-principal" class="h-full bg-gradient-to-r from-cyan-500 to-blue-500" style="width: 50%"></div>
+                                <div id="bar-interest" class="h-full bg-gradient-to-r from-fuchsia-500 to-pink-500" style="width: 50%"></div>
+                            </div>
+
+                            <p id="bank-desc" class="text-gray-500 text-[11px] leading-relaxed italic"></p>
+
+                            <div class="flex items-center justify-between pt-2 border-t border-gray-800">
+                                <span id="showcase-total-label" class="text-sm font-bold text-white">Costo Total Real con Intereses:</span>
+                                <span id="showcase-total" class="text-xl font-black text-cyan-400">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: CONTROLS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-[#0e0e13] rounded-3xl p-6 border border-gray-800/80 space-y-8">
+                <h2 class="text-lg font-bold text-white border-b border-gray-800 pb-2 flex items-center justify-between">
+                    <span>Personalizar Valores</span>
+                    <span class="text-xs text-gray-500 font-normal">Ajustes Finos</span>
+                </h2>
+                
+                <!-- Principal -->
+                <div>
+                    <label id="label-principal" class="flex items-center text-sm font-bold text-gray-300 mb-3">Precio o Monto Solicitado ($)</label>
+                    <div class="relative flex items-center">
+                        <i id="icon-principal" data-lucide="dollar-sign" class="absolute left-4 w-5 h-5 text-cyan-400"></i>
+                        <input type="number" id="input-principal" min="10" max="100000" class="w-full pl-12 pr-4 py-4 bg-black border border-gray-800 rounded-2xl focus:ring-1 focus:outline-none transition-all font-bold text-xl text-white shadow-inner">
+                    </div>
+                    <input type="range" id="slider-principal" min="500" max="100000" step="500" class="w-full mt-5 range-cyan">
+                </div>
+
+                <!-- Monthly Contribution (Hidden by default) -->
+                <div id="container-contribution" class="hidden">
+                    <label class="flex items-center text-sm font-bold text-gray-300 mb-3">Aporte Mensual Continuo ($)</label>
+                    <div class="relative flex items-center">
+                        <i data-lucide="dollar-sign" class="absolute left-4 w-5 h-5 text-emerald-400"></i>
+                        <input type="number" id="input-contribution" min="0" max="5000" class="w-full pl-12 pr-4 py-4 bg-black border border-gray-800 rounded-2xl focus:ring-1 focus:outline-none font-bold text-xl text-white shadow-inner focus:border-emerald-500">
+                    </div>
+                    <input type="range" id="slider-contribution" min="0" max="1000" step="10" class="w-full mt-5 range-emerald">
+                </div>
+
+                <!-- Rate -->
+                <div>
+                    <label class="flex items-center text-sm font-bold text-gray-300 mb-3">Tasa de Interés Anual (%)</label>
+                    <div class="relative flex items-center">
+                        <i id="icon-rate" data-lucide="percent" class="absolute left-4 w-5 h-5 text-cyan-400"></i>
+                        <input type="number" id="input-rate" disabled class="w-full pl-12 pr-4 py-4 bg-gray-950/80 border border-gray-800 rounded-2xl font-bold text-xl text-gray-400 cursor-not-allowed shadow-inner">
+                    </div>
+                    <p class="text-gray-500 text-xs mt-2">La tasa está vinculada al banco seleccionado arriba para asegurar valores realistas.</p>
+                </div>
+
+                <!-- Years -->
+                <div>
+                    <label class="flex items-center text-sm font-bold text-gray-300 mb-3">Plazo del Contrato (Años)</label>
+                    <div class="relative flex items-center">
+                        <i id="icon-years" data-lucide="calendar" class="absolute left-4 w-5 h-5 text-cyan-400"></i>
+                        <input type="number" id="input-years" min="1" max="25" class="w-full pl-12 pr-4 py-4 bg-black border border-gray-800 rounded-2xl focus:ring-1 focus:outline-none transition-all font-bold text-xl text-white shadow-inner">
+                    </div>
+                    <input type="range" id="slider-years" min="1" max="15" step="1" class="w-full mt-5 range-cyan">
+                </div>
+            </div>
+
+            <!-- SECTION 3: KEY RESULTS & GRAPH -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div class="bg-[#0e0e13] p-6 rounded-3xl border border-gray-800 hover:scale-[1.02] transition-transform duration-300">
+                        <p id="kpi-1-label" class="text-sm font-bold text-gray-500 mb-2 uppercase tracking-wider">Primera Cuota</p>
+                        <p id="kpi-1-val" class="text-3xl font-black text-cyan-400">$0.00</p>
+                    </div>
+                    
+                    <div class="bg-[#0e0e13] p-6 rounded-3xl border border-gray-800 hover:scale-[1.02] transition-transform duration-300">
+                        <p id="kpi-2-label" class="text-sm font-bold text-gray-500 mb-2 uppercase tracking-wider">Intereses a Pagar</p>
+                        <p id="kpi-2-val" class="text-3xl font-black text-fuchsia-500">$0.00</p>
+                    </div>
+
+                    <div id="kpi-3-card" class="p-6 rounded-3xl border bg-gradient-to-br from-[#120715] to-[#050508] border-cyan-500/30 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:scale-[1.02] transition-transform duration-300">
+                        <p id="kpi-3-label" class="text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">Costo Total</p>
+                        <p id="kpi-3-val" class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600">$0.00</p>
+                    </div>
+                </div>
+
+                <!-- Area Chart -->
+                <div class="bg-[#0e0e13] p-6 md:p-8 rounded-3xl border border-gray-800 h-[400px] flex flex-col">
+                    <h3 id="chart-title" class="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                        <i id="chart-icon" data-lucide="trending-up" class="w-6 h-6 text-cyan-400"></i>
+                        Evolución de Saldos
+                    </h3>
+                    <div class="flex-grow relative">
+                        <canvas id="myChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: TABLE -->
+        <div class="bg-[#0e0e13] rounded-3xl border border-gray-800 overflow-hidden mt-6">
+            <div class="p-6 md:px-8 border-b border-gray-800 bg-[#050507]">
+                <h3 class="text-xl font-bold text-white flex items-center gap-3">
+                    <i id="table-icon" data-lucide="calendar" class="w-6 h-6 text-cyan-400"></i>
+                    Resumen Anual Detallado
+                </h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-300">
+                    <thead class="bg-[#0e0e13] text-gray-400 border-b border-gray-800">
+                        <tr>
+                            <th class="px-8 py-5 font-bold uppercase tracking-wider">Año</th>
+                            <th id="th-payment" class="px-8 py-5 font-bold uppercase tracking-wider">Pagos Anuales</th>
+                            <th id="th-principal" class="px-8 py-5 font-bold uppercase tracking-wider">Abono a Capital</th>
+                            <th class="px-8 py-5 font-bold uppercase tracking-wider">Intereses Generados</th>
+                            <th id="th-balance" class="px-8 py-5 font-bold uppercase tracking-wider">Saldo de Deuda</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-gray-800/50">
+                        <!-- Llenado por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const banks = {
+            loan: [
+                { id: 'guayaquil_vehiculo', name: 'Banco Guayaquil (Vehículo)', rate: 15.60, description: 'Crédito prendario exclusivo para adquisición de vehículos nuevos.' },
+                { id: 'banecuador', name: 'BanEcuador (Ferretería)', rate: 11.25, description: 'Crédito productivo para fomento de microempresas.' },
+                { id: 'pichincha', name: 'Banco Pichincha', rate: 15.2, description: 'Crédito de Consumo regular para adquisición de bienes.' }
+            ],
+            investment: [
+                { id: 'banecuador', name: 'BanEcuador (Ahorro)', rate: 6.5, description: 'Cuenta de ahorro para fomento de la producción.' },
+                { id: 'pichincha', name: 'Banco Pichincha (Ahorro)', rate: 5.5, description: 'Cuenta de ahorro programado a mediano plazo.' },
+                { id: 'jep', name: 'Cooperativa JEP (Inversión Póliza)', rate: 8.5, description: 'Póliza de depósito a plazo fijo de alto rendimiento.' }
+            ]
+        };
+
+        const loanProducts = [
+            { id: 'vehiculo', name: 'Vehículo de Trabajo o Familiar', desc: 'Compra de un carro nuevo para transporte o distribución.', why: 'Un vehículo se deprecia (pierde valor). Considera seguro, matrícula y mantenimiento en tu presupuesto.', tip: 'Con el sistema Alemán pagas menos intereses a lo largo de los años.', principal: 72000, years: 8, icon: 'car', color: 'from-blue-500 to-cyan-500' },
+            { id: 'ferreteria', name: 'Emprendimiento Ferretería', desc: 'Compra de inventario inicial (herramientas, tuberías).', why: 'Es un negocio con alta demanda constante.', tip: 'El crédito productivo tiene una tasa preferencial, ideal para negocios.', principal: 20000, years: 5, icon: 'briefcase', color: 'from-purple-500 to-pink-500' },
+            { id: 'laptop', name: 'Laptop de Estudios', desc: 'Financia una computadora para tareas o diseño.', why: 'Es una inversión en tu educación y futuro.', tip: 'Si das una cuota inicial con ahorros, pedirás menos préstamo.', principal: 1500, years: 2, icon: 'laptop', color: 'from-cyan-400 to-blue-500' }
+        ];
+
+        const investmentProducts = [
+            { id: 'college', name: 'Fondo de Universidad', desc: 'Ahorro a largo plazo para asegurar estudios superiores.', why: 'Asegura un gran crecimiento profesional.', tip: 'Empezar hoy hace que el interés compuesto crezca por años.', principal: 2000, years: 8, contrib: 100, icon: 'graduation-cap', color: 'from-emerald-400 to-teal-500' },
+            { id: 'savings', name: 'Reto de Ahorro Joven', desc: 'Crea el excelente hábito de guardar dinero.', why: 'Te da tranquilidad y libertad para tomar decisiones.', tip: 'Guarda una parte de tu dinero antes de gastar en antojos.', principal: 500, years: 3, contrib: 50, icon: 'sparkles', color: 'from-green-400 to-emerald-500' },
+            { id: 'dream', name: 'Meta Consola o Viaje', desc: 'Inversión a corto plazo para darte un gusto sin endeudarte.', why: 'Comprar con ahorros evita el estrés de la deuda.', tip: '¡Evita comprar por impulso! Planificar ahorra dinero.', principal: 400, years: 2, contrib: 40, icon: 'trophy', color: 'from-yellow-400 to-orange-500' }
+        ];
+
+        // --- STATE ---
+        let state = {
+            mode: 'loan',
+            amortizationType: 'german',
+            customItemName: 'Mi Vehículo de Trabajo',
+            principal: 72000,
+            years: 8,
+            monthlyContribution: 0,
+            selectedProduct: 'vehiculo',
+            selectedBank: 'guayaquil_vehiculo',
+            rate: 15.60
+        };
+
+        let myChartInstance = null;
+
+        // --- FORMATTER ---
+        const formatCurrency = (val) => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(val);
+
+        // --- CORE LOGIC ---
+        function calculate() {
+            const r = state.rate / 100 / 12;
+            const n = state.years * 12;
+            
+            let currentBalance = state.principal;
+            let totalInterest = 0;
+            let totalContributions = 0;
+            
+            const schedule = [];
+            const chartData = { labels: [], dataset1: [], dataset2: [] };
+            
+            let yearInterest = 0, yearPrincipalPaid = 0, yearPayments = 0, yearContributions = 0;
+            let initialMonthlyPayment = 0;
+
+            if (state.mode === 'loan') {
+                if (state.amortizationType === 'french') {
+                    const fixedMonthlyPayment = r === 0 ? state.principal / n : state.principal * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+                    initialMonthlyPayment = fixedMonthlyPayment;
+
+                    for (let i = 1; i <= n; i++) {
+                        const interest = currentBalance * r;
+                        const principalPaid = fixedMonthlyPayment - interest;
+                        currentBalance -= principalPaid;
+                        totalInterest += interest;
+                        
+                        yearInterest += interest;
+                        yearPrincipalPaid += principalPaid;
+                        yearPayments += fixedMonthlyPayment;
+
+                        if (i % 12 === 0 || i === n) {
+                            const year = Math.ceil(i / 12);
+                            schedule.push({ year, payment: yearPayments, interest: yearInterest, principalPaid: yearPrincipalPaid, balance: Math.max(0, currentBalance) });
+                            chartData.labels.push(`Año ${year}`);
+                            chartData.dataset1.push(state.principal - Math.max(0, currentBalance)); // Capital Pagado
+                            chartData.dataset2.push(totalInterest); // Intereses
+                            yearInterest = 0; yearPrincipalPaid = 0; yearPayments = 0;
+                        }
+                    }
+                } else { // German
+                    const fixedPrincipalPaid = state.principal / n;
+                    for (let i = 1; i <= n; i++) {
+                        const interest = currentBalance * r;
+                        const monthlyPayment = fixedPrincipalPaid + interest;
+                        if (i === 1) initialMonthlyPayment = monthlyPayment;
+
+                        currentBalance -= fixedPrincipalPaid;
+                        totalInterest += interest;
+                        
+                        yearInterest += interest;
+                        yearPrincipalPaid += fixedPrincipalPaid;
+                        yearPayments += monthlyPayment;
+
+                        if (i % 12 === 0 || i === n) {
+                            const year = Math.ceil(i / 12);
+                            schedule.push({ year, payment: yearPayments, interest: yearInterest, principalPaid: yearPrincipalPaid, balance: Math.max(0, currentBalance) });
+                            chartData.labels.push(`Año ${year}`);
+                            chartData.dataset1.push(state.principal - Math.max(0, currentBalance));
+                            chartData.dataset2.push(totalInterest);
+                            yearInterest = 0; yearPrincipalPaid = 0; yearPayments = 0;
+                        }
+                    }
+                }
+            } else { // Investment
+                for (let i = 1; i <= n; i++) {
+                    currentBalance += state.monthlyContribution;
+                    totalContributions += state.monthlyContribution;
+                    
+                    const interest = currentBalance * r;
+                    currentBalance += interest;
+                    totalInterest += interest;
+                    
+                    yearInterest += interest;
+                    yearContributions += state.monthlyContribution;
+
+                    if (i % 12 === 0 || i === n) {
+                        const year = Math.ceil(i / 12);
+                        schedule.push({ year, payment: yearContributions, interest: yearInterest, balance: currentBalance });
+                        chartData.labels.push(`Año ${year}`);
+                        chartData.dataset1.push(state.principal + totalContributions); // Capital Invertido
+                        chartData.dataset2.push(totalInterest); // Intereses Ganados
+                        yearInterest = 0; yearContributions = 0;
+                    }
+                }
+            }
+
+            return {
+                monthlyPayment: initialMonthlyPayment,
+                totalInterest,
+                totalContributions,
+                futureValue: state.mode === 'loan' ? state.principal + totalInterest : currentBalance,
+                schedule,
+                chartData
+            };
+        }
+
+        // --- UPDATE UI ---
+        function updateUI() {
+            const data = calculate();
+            const isLoan = state.mode === 'loan';
+            
+            // Themes
+            const primaryColor = isLoan ? '#06b6d4' : '#10b981'; // cyan / emerald
+            const secColor = isLoan ? '#d946ef' : '#a855f7'; // fuchsia / purple
+
+            // Update Header & Icons
+            document.getElementById('header-title-neon').className = `text-transparent bg-clip-text bg-gradient-to-r ${isLoan ? 'from-cyan-400 to-blue-600' : 'from-emerald-400 to-green-600'}`;
+            document.getElementById('header-icon-container').className = `p-4 rounded-2xl text-white transition-all duration-500 bg-gradient-to-br ${isLoan ? 'from-cyan-400 to-blue-600 shadow-[0_0_20px_rgba(6,182,212,0.4)]' : 'from-emerald-400 to-green-600 shadow-[0_0_20px_rgba(16,185,129,0.4)]'}`;
+            
+            // Toggle Visibility
+            document.getElementById('container-contribution').style.display = isLoan ? 'none' : 'block';
+            document.getElementById('amortization-selector').style.display = isLoan ? 'block' : 'none';
+            document.getElementById('th-principal').style.display = isLoan ? 'table-cell' : 'none';
+
+            // Text Labels
+            document.getElementById('label-principal').innerText = isLoan ? 'Precio o Monto Solicitado ($)' : 'Monto de Depósito Inicial ($)';
+            document.getElementById('th-payment').innerText = isLoan ? 'Pagos Anuales' : 'Inyección Anual';
+            document.getElementById('th-balance').innerText = isLoan ? 'Saldo de Deuda' : 'Saldo Acumulado';
+            document.getElementById('kpi-1-label').innerText = isLoan ? (state.amortizationType === 'german' ? 'Primera Cuota (Máxima)' : 'Cuota Mensual Fija') : 'Capital Total Invertido';
+            document.getElementById('kpi-2-label').innerText = isLoan ? 'Intereses a Pagar' : 'Intereses Ganados Neto';
+            document.getElementById('kpi-3-label').innerText = isLoan ? 'Costo Total de Adquisición' : 'Valor de Retorno Estimado';
+            document.getElementById('showcase-interest-label').innerHTML = `Intereses ${isLoan ? 'pagados a' : 'ganados en'} banco: <strong id="showcase-interest"></strong>`;
+            document.getElementById('showcase-total-label').innerText = isLoan ? 'Costo Total Real con Intereses:' : 'Valor Futuro Neto Recibido:';
+
+            // KPI Values
+            document.getElementById('kpi-1-val').innerText = isLoan ? formatCurrency(data.monthlyPayment) : formatCurrency(state.principal + data.totalContributions);
+            document.getElementById('kpi-1-val').className = `text-3xl font-black ${isLoan ? 'text-cyan-400' : 'text-white'}`;
+            document.getElementById('kpi-2-val').innerText = (isLoan ? '' : '+') + formatCurrency(data.totalInterest);
+            document.getElementById('kpi-2-val').className = `text-3xl font-black ${isLoan ? 'text-fuchsia-500' : 'text-purple-400'}`;
+            document.getElementById('kpi-3-val').innerText = formatCurrency(data.futureValue);
+            document.getElementById('kpi-3-val').className = `text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r ${isLoan ? 'from-cyan-400 to-blue-600' : 'from-emerald-400 to-green-600'}`;
+            document.getElementById('kpi-3-card').className = `p-6 rounded-3xl border hover:scale-[1.02] transition-transform duration-300 bg-gradient-to-br ${isLoan ? 'from-[#120715] to-[#050508] border-cyan-500/30 shadow-[0_0_20px_rgba(6,182,212,0.15)]' : 'from-[#06140f] to-[#050508] border-emerald-500/30 shadow-[0_0_20px_rgba(16,185,129,0.15)]'}`;
+
+            // Inputs Sync
+            document.getElementById('input-principal').value = state.principal;
+            document.getElementById('slider-principal').value = state.principal;
+            document.getElementById('input-principal').style.borderColor = state.principal ? primaryColor : '#1f2937';
+            
+            document.getElementById('input-years').value = state.years;
+            document.getElementById('slider-years').value = state.years;
+            
+            if(!isLoan) {
+                document.getElementById('input-contribution').value = state.monthlyContribution;
+                document.getElementById('slider-contribution').value = state.monthlyContribution;
+            }
+
+            document.getElementById('input-rate').value = state.rate;
+            document.getElementById('custom-item-name').value = state.customItemName;
+
+            // Slider styling classes
+            ['slider-principal', 'slider-years'].forEach(id => {
+                document.getElementById(id).className = `w-full mt-5 ${isLoan ? 'range-cyan' : 'range-emerald'}`;
+            });
+
+            // Showcase Sync
+            document.getElementById('showcase-principal').innerText = formatCurrency(state.principal);
+            document.getElementById('showcase-interest').innerText = formatCurrency(data.totalInterest);
+            document.getElementById('showcase-total').innerText = formatCurrency(data.futureValue);
+            document.getElementById('showcase-total').className = `text-xl font-black ${isLoan ? 'text-cyan-400' : 'text-emerald-400'}`;
+
+            // Percentages
+            let pInt = data.futureValue === 0 ? 0 : ((data.totalInterest / data.futureValue) * 100).toFixed(1);
+            let pPrin = (100 - pInt).toFixed(1);
+            document.getElementById('showcase-principal-pct').innerText = `${pPrin}%`;
+            document.getElementById('showcase-interest-pct').innerText = `${pInt}%`;
+            document.getElementById('bar-principal').style.width = `${pPrin}%`;
+            document.getElementById('bar-principal').className = `h-full bg-gradient-to-r ${isLoan ? 'from-cyan-500 to-blue-500' : 'from-emerald-500 to-green-500'}`;
+            document.getElementById('bar-interest').style.width = `${pInt}%`;
+            document.getElementById('bar-interest').className = `h-full bg-gradient-to-r ${isLoan ? 'from-fuchsia-500 to-pink-500' : 'from-purple-500 to-indigo-500'}`;
+
+            // Banks Select Sync
+            const bankList = isLoan ? banks.loan : banks.investment;
+            const bankSelect = document.getElementById('bank-select');
+            bankSelect.innerHTML = bankList.map(b => `<option value="${b.id}">${b.name} (${b.rate}%)</option>`).join('');
+            bankSelect.value = state.selectedBank;
+            const currentB = bankList.find(b => b.id === state.selectedBank) || bankList[0];
+            document.getElementById('bank-desc').innerText = currentB.description;
+
+            // Active Product Info
+            const prodList = isLoan ? loanProducts : investmentProducts;
+            const activeProd = prodList.find(p => p.id === state.selectedProduct);
+            if(activeProd) {
+                document.getElementById('product-why-desc').innerText = activeProd.why;
+            } else {
+                document.getElementById('product-why-desc').innerText = "¡Estás simulando una meta personalizada! Ajusta los valores abajo.";
+            }
+
+            // Amortization Buttons
+            if(isLoan) {
+                document.getElementById('btn-german').className = `py-2 px-3 rounded-lg text-xs font-bold transition-all ${state.amortizationType === 'german' ? 'bg-cyan-500 text-black shadow-[0_0_10px_rgba(6,182,212,0.3)]' : 'bg-gray-800 text-gray-400 hover:text-white'}`;
+                document.getElementById('btn-french').className = `py-2 px-3 rounded-lg text-xs font-bold transition-all ${state.amortizationType === 'french' ? 'bg-cyan-500 text-black shadow-[0_0_10px_rgba(6,182,212,0.3)]' : 'bg-gray-800 text-gray-400 hover:text-white'}`;
+                document.getElementById('did-you-know-text').innerText = state.amortizationType === 'german' 
+                    ? 'En el sistema Alemán, los abonos a capital son iguales cada mes. Al principio las cuotas son más altas pero bajan rápido y pagas MENOS intereses totales.' 
+                    : 'En el sistema Francés las cuotas se mantienen fijas. Facilita tu presupuesto mensual pero el interés acumulado final suele ser mayor.';
+            } else {
+                document.getElementById('did-you-know-text').innerText = 'Las cooperativas suelen ofrecer mejores tasas de interés para ahorros que los bancos comerciales debido a su modelo de socios.';
+            }
+
+            // Render Products Cards
+            renderProducts(prodList);
+
+            // Chart Title
+            document.getElementById('chart-title').innerHTML = `
+                <i data-lucide="trending-up" class="w-6 h-6 ${isLoan ? 'text-cyan-400' : 'text-emerald-400'}"></i>
+                Evolución de Saldos en ${currentB.name} (${isLoan ? (state.amortizationType === 'german' ? 'Alemán' : 'Francés') : 'Inversión'})
+            `;
+
+            // Draw Chart and Table
+            renderChart(data.chartData, primaryColor, secColor, isLoan);
+            renderTable(data.schedule, isLoan);
+
+            // Refresh Icons
+            lucide.createIcons();
+        }
+
+        function renderProducts(prodList) {
+            const container = document.getElementById('products-container');
+            const isLoan = state.mode === 'loan';
+            container.innerHTML = prodList.map(p => {
+                const isSelected = state.selectedProduct === p.id;
+                const activeClass = isLoan 
+                    ? 'bg-cyan-950/20 border-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.15)]' 
+                    : 'bg-emerald-950/20 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.15)]';
+                const normalClass = 'bg-[#121219] border-gray-800 hover:border-gray-700 hover:bg-[#181822]';
+                const dotClass = isSelected 
+                    ? (isLoan ? 'bg-cyan-400 shadow-[0_0_8px_#06b6d4]' : 'bg-emerald-400 shadow-[0_0_8px_#10b981]')
+                    : 'bg-transparent';
+
+                return `
+                <button onclick="applyProduct('${p.id}')" class="relative p-5 rounded-2xl text-left border transition-all duration-300 overflow-hidden group ${isSelected ? activeClass : normalClass}">
+                    <div class="flex gap-4 items-start">
+                        <div class="p-3 rounded-xl bg-gradient-to-br ${p.color} text-black font-bold shrink-0">
+                            <i data-lucide="${p.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-base group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-gray-300 transition-all">${p.name}</h3>
+                            <p class="text-xs text-gray-400 mt-1 leading-relaxed line-clamp-2">${p.desc}</p>
+                        </div>
+                    </div>
+                    <span class="absolute top-4 right-4 w-2 h-2 rounded-full transition-all duration-300 ${dotClass}"></span>
+                </button>
+                `;
+            }).join('');
+        }
+
+        function renderTable(schedule, isLoan) {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = schedule.map(row => `
+                <tr class="hover:bg-[#151520] transition-colors">
+                    <td class="px-8 py-5 font-bold text-white">Año ${row.year}</td>
+                    <td class="px-8 py-5">${formatCurrency(row.payment)}</td>
+                    ${isLoan ? `<td class="px-8 py-5">${formatCurrency(row.principalPaid)}</td>` : ''}
+                    <td class="px-8 py-5 font-bold ${isLoan ? 'text-fuchsia-400' : 'text-purple-400'}">${isLoan ? '' : '+'}${formatCurrency(row.interest)}</td>
+                    <td class="px-8 py-5 font-black text-white text-base">${formatCurrency(row.balance)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderChart(chartData, color1, color2, isLoan) {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            
+            if(myChartInstance) {
+                myChartInstance.destroy();
+            }
+
+            // Create Gradients
+            let grad1 = ctx.createLinearGradient(0, 0, 0, 400);
+            grad1.addColorStop(0, color1 + '99'); // 60% opacity approx
+            grad1.addColorStop(1, color1 + '00'); // 0% opacity
+
+            let grad2 = ctx.createLinearGradient(0, 0, 0, 400);
+            grad2.addColorStop(0, color2 + '99');
+            grad2.addColorStop(1, color2 + '00');
+
+            Chart.defaults.color = '#6b7280';
+            Chart.defaults.font.family = 'inherit';
+
+            myChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [
+                        {
+                            label: isLoan ? 'Capital Pagado' : 'Capital Invertido',
+                            data: chartData.dataset1,
+                            borderColor: color1,
+                            backgroundColor: grad1,
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: isLoan ? 'Intereses Pagados' : 'Intereses Ganados',
+                            data: chartData.dataset2,
+                            borderColor: color2,
+                            backgroundColor: grad2,
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { weight: 'bold' } } },
+                        tooltip: {
+                            backgroundColor: '#0c0c12',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: '#333',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) { return context.dataset.label + ': ' + formatCurrency(context.parsed.y); }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            grid: { display: false, drawBorder: false },
+                            stacked: true // Stack to simulate Recharts Area stackId="1"
+                        },
+                        y: { 
+                            grid: { color: '#222', borderDash: [3, 3] },
+                            border: { display: false },
+                            stacked: true,
+                            ticks: { callback: function(value) { return '$' + (value / 1000).toFixed(0) + 'k'; } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- ACTIONS ---
+        function setMode(mode) {
+            state.mode = mode;
+            state.selectedBank = mode === 'loan' ? 'guayaquil_vehiculo' : 'banecuador';
+            
+            // UI Toggle Styles
+            document.getElementById('btn-loan').className = `flex-1 flex items-center justify-center gap-2 px-8 py-3 rounded-xl text-sm font-bold transition-all z-10 ${mode === 'loan' ? 'text-white' : 'text-gray-500 hover:text-gray-300'}`;
+            document.getElementById('btn-investment').className = `flex-1 flex items-center justify-center gap-2 px-8 py-3 rounded-xl text-sm font-bold transition-all z-10 ${mode === 'investment' ? 'text-white' : 'text-gray-500 hover:text-gray-300'}`;
+            document.getElementById('mode-indicator').className = `absolute top-1.5 bottom-1.5 w-[calc(50%-6px)] rounded-xl transition-all duration-500 ease-out bg-gradient-to-r ${mode === 'loan' ? 'left-1.5 from-cyan-500 to-blue-600 shadow-[0_0_15px_rgba(6,182,212,0.4)]' : 'left-[calc(50%+1.5px)] from-emerald-400 to-green-600 shadow-[0_0_15px_rgba(16,185,129,0.4)]'}`;
+            
+            // Set Default Products
+            if(mode === 'loan') applyProduct('vehiculo', true);
+            else applyProduct('college', true);
+        }
+
+        function setAmortization(type) {
+            state.amortizationType = type;
+            updateUI();
+        }
+
+        function applyProduct(id, skipRender = false) {
+            const prodList = state.mode === 'loan' ? loanProducts : investmentProducts;
+            const p = prodList.find(x => x.id === id);
+            if(p) {
+                state.selectedProduct = p.id;
+                state.customItemName = p.name;
+                state.principal = p.principal;
+                state.years = p.years;
+                if(state.mode === 'investment') state.monthlyContribution = p.contrib || 0;
+            }
+            if(!skipRender) updateUI();
+        }
+
+        // --- EVENT LISTENERS ---
+        document.getElementById('input-principal').addEventListener('input', (e) => { state.principal = Number(e.target.value); state.selectedProduct = null; updateUI(); });
+        document.getElementById('slider-principal').addEventListener('input', (e) => { state.principal = Number(e.target.value); state.selectedProduct = null; updateUI(); });
+        
+        document.getElementById('input-years').addEventListener('input', (e) => { state.years = Number(e.target.value); state.selectedProduct = null; updateUI(); });
+        document.getElementById('slider-years').addEventListener('input', (e) => { state.years = Number(e.target.value); state.selectedProduct = null; updateUI(); });
+        
+        document.getElementById('input-contribution').addEventListener('input', (e) => { state.monthlyContribution = Number(e.target.value); state.selectedProduct = null; updateUI(); });
+        document.getElementById('slider-contribution').addEventListener('input', (e) => { state.monthlyContribution = Number(e.target.value); state.selectedProduct = null; updateUI(); });
+        
+        document.getElementById('custom-item-name').addEventListener('input', (e) => { state.customItemName = e.target.value; state.selectedProduct = null; updateUI(); });
+        
+        document.getElementById('bank-select').addEventListener('change', (e) => {
+            state.selectedBank = e.target.value;
+            const bankList = state.mode === 'loan' ? banks.loan : banks.investment;
+            const b = bankList.find(x => x.id === state.selectedBank);
+            if(b) state.rate = b.rate;
+            updateUI();
+        });
+
+        // --- INIT ---
+        // Initialize bank rate first
+        const initB = banks.loan.find(x => x.id === state.selectedBank);
+        if(initB) state.rate = initB.rate;
+        
+        lucide.createIcons();
+        updateUI();
+
+    </script>
+</body>
+</html>
